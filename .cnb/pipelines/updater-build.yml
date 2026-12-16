@@ -27,6 +27,14 @@
         curl --fail --location --retry 3 \
           --output "artifacts/$WINDOWS_ASSET_NAME" \
           "https://cnb.cool/$CNB_REPOSITORY_SLUG/-/commit-assets/download/$SOURCE_SHA/$WINDOWS_ASSET_NAME?share=true"
+        if [ "${CNB_EVENT:-}" != web_trigger_updater_publish ]; then
+          printf '%s  %s\n' "$WINDOWS_SHA256" "artifacts/$WINDOWS_ASSET_NAME" | sha256sum -c -
+        fi
+        case "${CNB_EVENT:-}" in
+          api_trigger_updater_verify) echo 'Verified without publishing'; exit 0 ;;
+          api_trigger_updater_deploy|web_trigger_updater_publish) ;;
+          *) exit 1 ;;
+        esac
         HYDCRAFT_PUBLISH_RESULT_PATH=artifacts/publish-result.json node scripts/publish-updater.mjs \
           --platform windows-x86_64 \
           --artifact "artifacts/$WINDOWS_ASSET_NAME" \
@@ -68,6 +76,14 @@
         curl --fail --location --retry 3 \
           --output "artifacts/$MACOS_ASSET_NAME" \
           "https://cnb.cool/$CNB_REPOSITORY_SLUG/-/commit-assets/download/$SOURCE_SHA/$MACOS_ASSET_NAME?share=true"
+        if [ "${CNB_EVENT:-}" != web_trigger_updater_publish ]; then
+          printf '%s  %s\n' "$MACOS_SHA256" "artifacts/$MACOS_ASSET_NAME" | sha256sum -c -
+        fi
+        case "${CNB_EVENT:-}" in
+          api_trigger_updater_verify) echo 'Verified without publishing'; exit 0 ;;
+          api_trigger_updater_deploy|web_trigger_updater_publish) ;;
+          *) exit 1 ;;
+        esac
         HYDCRAFT_PUBLISH_RESULT_PATH=artifacts/publish-result.json node scripts/publish-updater.mjs \
           --platform macos-universal \
           --artifact "artifacts/$MACOS_ASSET_NAME" \
@@ -81,6 +97,9 @@
         fi
 
 main:
+  api_trigger_updater_verify:
+    - <<: *updater_windows
+    - <<: *updater_macos
   api_trigger_updater_deploy:
     - <<: *updater_windows
     - <<: *updater_macos

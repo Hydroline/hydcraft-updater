@@ -2,6 +2,11 @@ name: Deploy updater via CNB
 
 on:
   workflow_dispatch:
+    inputs:
+      verify_only:
+        description: Verify native artifacts on CNB without publishing to users
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -54,6 +59,9 @@ jobs:
   build:
     name: Build and upload ${{ matrix.platform }}
     needs: sync
+    outputs:
+      windows_sha256: ${{ steps.digest.outputs.windows_sha256 }}
+      macos_sha256: ${{ steps.digest.outputs.macos_sha256 }}
     strategy:
       # Keep platform results independent: a failed upload on one runner must
       # not cancel the other native build before it can report its own result.
@@ -98,6 +106,16 @@ jobs:
       - name: Build native updater
         run: node scripts/build-updater.mjs ${{ matrix.platform }}
 
+      - name: Record native artifact checksum
+        id: digest
+        shell: bash
+        run: |
+          if [ "${{ matrix.platform }}" = windows-x86_64 ]; then
+            echo "windows_sha256=$(sha256sum src-tauri/target/x86_64-pc-windows-msvc/release/hydcraft-updater.exe | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          else
+            echo "macos_sha256=$(shasum -a 256 src-tauri/target/universal-apple-darwin/release/hydcraft-updater | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Upload build to CNB commit attachments
         shell: bash
         run: |
@@ -120,12 +138,19 @@ jobs:
           test -n "$CNB_API_TOKEN" || { echo 'CNB_API_TOKEN is required.' >&2; exit 1; }
 
       - name: Trigger CNB publish pipeline
+        env:
+          EVENT: ${{ inputs.verify_only && 'api_trigger_updater_verify' || 'api_trigger_updater_deploy' }}
+          WINDOWS_SHA256: ${{ needs.build.outputs.windows_sha256 }}
+          MACOS_SHA256: ${{ needs.build.outputs.macos_sha256 }}
         run: |
+          test -n "$WINDOWS_SHA256" && test -n "$MACOS_SHA256" || exit 1
           payload="$(jq -cn \
-            --arg event 'api_trigger_updater_deploy' \
+            --arg event "$EVENT" --arg windows "$WINDOWS_SHA256" --arg macos "$MACOS_SHA256" \
             --arg sha "${{ needs.sync.outputs.source_sha }}" \
             '{event: $event, branch: "main", env: {
               SOURCE_SHA: $sha,
+              WINDOWS_SHA256: $windows,
+              MACOS_SHA256: $macos,
               WINDOWS_ASSET_NAME: "hydcraft-updater.exe",
               MACOS_ASSET_NAME: "hydcraft-updater"
             }}')"
