@@ -2,8 +2,6 @@
   name: Publish Windows updater
   docker:
     image: node:24-bookworm
-  imports:
-    - https://cnb.cool/HydCraft/hydcraft-secrets/-/blob/main/hydcraft-updater-deploy.yml
   stages:
     - name: Download and publish Windows updater
       timeout: 2h
@@ -51,8 +49,6 @@
   name: Publish macOS updater
   docker:
     image: node:24-bookworm
-  imports:
-    - https://cnb.cool/HydCraft/hydcraft-secrets/-/blob/main/hydcraft-updater-deploy.yml
   stages:
     - name: Download and publish macOS updater
       timeout: 2h
@@ -99,10 +95,17 @@
 main:
   api_trigger_updater_verify:
     - <<: *updater_windows
+      name: Verify Windows updater
     - <<: *updater_macos
+      name: Verify macOS updater
   api_trigger_updater_deploy:
     - <<: *updater_windows
+      imports: &publish_credentials
+        - https://cnb.cool/HydCraft/hydcraft-secrets/-/blob/main/hydcraft-updater-deploy.yml
     - <<: *updater_macos
+      imports: *publish_credentials
   web_trigger_updater_publish:
     - <<: *updater_windows
+      imports: *publish_credentials
     - <<: *updater_macos
+      imports: *publish_credentials
