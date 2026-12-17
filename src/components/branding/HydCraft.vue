@@ -15,6 +15,6 @@
 </template>
 
 <script setup lang="ts">
-import hydcraftLogo from '../../assets/resources/brands/logo_HydCraft.png'
+import hydcraftLogo from '../../assets/resources/brands/logo_HydCraft.svg?url'
 import SkeletonImage from '../common/SkeletonImage.vue'
 </script>

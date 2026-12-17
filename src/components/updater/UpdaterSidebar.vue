@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 
 import SkeletonImage from '../common/SkeletonImage.vue'
-import hydcraftLogo from '../../assets/resources/brands/logo_HydCraft.png'
+import hydcraftLogo from '../../assets/resources/brands/logo_HydCraft.svg?url'
 import type {
 	LocaleCode,
 	ThemeMode,

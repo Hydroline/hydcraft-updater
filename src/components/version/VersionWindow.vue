@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { message } from '@tauri-apps/plugin-dialog'
-import hydcraftLogo from '../../assets/resources/brands/logo_HydCraft.png'
+import hydcraftLogo from '../../assets/resources/brands/logo_HydCraft.svg?url'
 import AppWindowTitlebar from '../window/AppWindowTitlebar.vue'
 import WebviewInteractionGuard from '../window/WebviewInteractionGuard.vue'
 import { closeCurrentWindow, invokeDesktop } from '../../utils/tauri'
